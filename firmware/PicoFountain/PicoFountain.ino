@@ -5,6 +5,13 @@
 #include "addons/RTDBHelper.h"
 
 #include "secrets.h"
+/*
+const char* WIFI_SSID = 
+const char* WIFI_PASSWORD = 
+#define API_KEY API_KEY
+#define DATABASE_URL DATABASE_URL
+const String SECRET_PIN = "";
+*/
 
 // --- Hardware Pins ---
 const int PUMP_RELAY_PIN = 5; // D1
