@@ -62,13 +62,18 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
             
-            const SizedBox(height: 60),
+            const SizedBox(height: 12),
+            Text(
+              'Last Command Route: ${analytics.lastConnectionMethod}',
+              style: const TextStyle(fontSize: 14, color: Colors.white54, fontStyle: FontStyle.italic),
+            ),
+            const SizedBox(height: 35),
 
             // Main Control Button
             GestureDetector(
               onTap: () async {
                 String command = analytics.isPumpOn ? 'TURN_OFF' : 'TURN_ON';
-                String? error = await IotService.sendCommand(command);
+                String? error = await IotService.sendCommand(command, analytics);
                 if (error != null && context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(error), backgroundColor: Colors.redAccent),

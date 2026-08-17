@@ -31,7 +31,8 @@ void setup() {
   pinMode(PUMP_RELAY_PIN, OUTPUT);
   pinMode(DPDT_SWITCH_PIN, INPUT_PULLUP);
   
-  digitalWrite(PUMP_RELAY_PIN, LOW); // Off by default
+  // Since it's a LOW-LEVEL trigger relay, HIGH = OFF and LOW = ON.
+  digitalWrite(PUMP_RELAY_PIN, HIGH); // Off by default
   lastSwitchState = digitalRead(DPDT_SWITCH_PIN);
   currentPumpState = false;
   
@@ -71,7 +72,8 @@ void setup() {
 void setPumpState(bool state) {
   if (currentPumpState != state) {
     currentPumpState = state;
-    digitalWrite(PUMP_RELAY_PIN, state ? HIGH : LOW);
+    // LOW-LEVEL trigger: LOW is ON, HIGH is OFF
+    digitalWrite(PUMP_RELAY_PIN, state ? LOW : HIGH);
     
     if (state) {
       uptimeSeconds = 0;
@@ -90,17 +92,33 @@ void setPumpState(bool state) {
 }
 
 void handleCommand() {
-  if (!server.hasArg("plain")) return;
+  // Handle CORS Preflight request for Web Browsers (Chrome)
+  if (server.method() == HTTP_OPTIONS) {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    server.sendHeader("Access-Control-Allow-Headers", "Content-Type");
+    server.send(204);
+    return;
+  }
+
+  if (server.method() != HTTP_POST) {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    server.send(405, "text/plain", "Method Not Allowed");
+    return;
+  }
+  
   String body = server.arg("plain");
   
+  // Basic security check (Not secure, but works for local network)
   if (body.indexOf("\"pin\":\"" + SECRET_PIN + "\"") == -1) {
-    server.send(401, "application/json", "{\"status\":\"error\"}");
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    server.send(401, "application/json", "{\"status\":\"error\", \"message\":\"Invalid PIN\"}");
     return;
   }
   
   if (body.indexOf("\"command\":\"TURN_ON\"") != -1) setPumpState(true);
   else if (body.indexOf("\"command\":\"TURN_OFF\"") != -1) setPumpState(false);
   
+  server.sendHeader("Access-Control-Allow-Origin", "*");
   server.send(200, "application/json", "{\"status\":\"success\"}");
 }
 
@@ -110,6 +128,9 @@ void publishTelemetry() {
     json.set("pump_state", currentPumpState ? "ON" : "OFF");
     json.set("uptime_seconds", uptimeSeconds);
     Firebase.RTDB.setJSON(&fbdo, "device/telemetry", &json);
+    
+    // Ensure the Flutter app always knows our latest local IP for Tier 1
+    Firebase.RTDB.setString(&fbdo, "device/status/local_ip", WiFi.localIP().toString());
   }
 }
 
@@ -136,17 +157,30 @@ void loop() {
     if (stream.streamTimeout()) {
        Serial.println("Stream timeout, reconnecting...");
     } else if (stream.streamAvailable()) {
-       FirebaseJson json;
-       json.setJsonData(stream.jsonString());
+       Serial.println("--- Incoming Firebase Command ---");
+       String eventType = stream.eventType();
+       String dataPath = stream.dataPath();
+       String dataType = stream.dataType();
+       String payload = stream.jsonString();
        
-       FirebaseJsonData pinData;
-       FirebaseJsonData cmdData;
-       json.get(pinData, "pin");
-       json.get(cmdData, "command");
+       Serial.println("Event Type: " + eventType);
+       Serial.println("Data Path: " + dataPath);
+       Serial.println("Data Type: " + dataType);
+       Serial.println("Payload: " + payload);
        
-       if (pinData.stringValue == SECRET_PIN) {
-          if (cmdData.stringValue == "TURN_ON") setPumpState(true);
-          else if (cmdData.stringValue == "TURN_OFF") setPumpState(false);
+       if (dataType == "json") {
+           FirebaseJson json;
+           json.setJsonData(payload);
+           
+           FirebaseJsonData pinData;
+           FirebaseJsonData cmdData;
+           json.get(pinData, "pin");
+           json.get(cmdData, "command");
+           
+           if (pinData.stringValue == SECRET_PIN) {
+              if (cmdData.stringValue == "TURN_ON") setPumpState(true);
+              else if (cmdData.stringValue == "TURN_OFF") setPumpState(false);
+           }
        }
     }
   }

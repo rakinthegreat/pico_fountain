@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import 'notification_service.dart';
@@ -10,6 +11,8 @@ class AnalyticsService extends ChangeNotifier {
   bool isPumpOn = false;
   int uptimeSeconds = 0;
   bool isDeviceConnected = false;
+  String? localIp;
+  String lastConnectionMethod = 'None';
   
   int totalCycles = 0;
   int historicalUptimeSeconds = 0;
@@ -48,6 +51,9 @@ class AnalyticsService extends ChangeNotifier {
        if (event.snapshot.value != null) {
           final data = Map<String, dynamic>.from(event.snapshot.value as Map);
           isDeviceConnected = data['connected'] == true;
+          if (data.containsKey('local_ip')) {
+             localIp = data['local_ip'] as String?;
+          }
           notifyListeners();
        }
     });
@@ -71,5 +77,10 @@ class AnalyticsService extends ChangeNotifier {
         notifyListeners();
       }
     });
+  }
+
+  void setLastConnectionMethod(String method) {
+    lastConnectionMethod = method;
+    notifyListeners();
   }
 }

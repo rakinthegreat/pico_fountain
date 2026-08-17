@@ -46,6 +46,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '1063197846960',
     projectId: 'pico-fountain',
     authDomain: 'pico-fountain.firebaseapp.com',
+    databaseURL: 'https://pico-fountain-default-rtdb.firebaseio.com',
     storageBucket: 'pico-fountain.firebasestorage.app',
   );
 
@@ -54,6 +55,7 @@ class DefaultFirebaseOptions {
     appId: '1:1063197846960:android:ca455ab7d7dc916b007a75',
     messagingSenderId: '1063197846960',
     projectId: 'pico-fountain',
+    databaseURL: 'https://pico-fountain-default-rtdb.firebaseio.com',
     storageBucket: 'pico-fountain.firebasestorage.app',
   );
 
@@ -62,6 +64,7 @@ class DefaultFirebaseOptions {
     appId: '1:1063197846960:ios:5295ee5ec8f231ea007a75',
     messagingSenderId: '1063197846960',
     projectId: 'pico-fountain',
+    databaseURL: 'https://pico-fountain-default-rtdb.firebaseio.com',
     storageBucket: 'pico-fountain.firebasestorage.app',
     iosBundleId: 'com.rakin.picoFountain',
   );
@@ -71,6 +74,7 @@ class DefaultFirebaseOptions {
     appId: '1:1063197846960:ios:5295ee5ec8f231ea007a75',
     messagingSenderId: '1063197846960',
     projectId: 'pico-fountain',
+    databaseURL: 'https://pico-fountain-default-rtdb.firebaseio.com',
     storageBucket: 'pico-fountain.firebasestorage.app',
     iosBundleId: 'com.rakin.picoFountain',
   );
@@ -81,6 +85,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '1063197846960',
     projectId: 'pico-fountain',
     authDomain: 'pico-fountain.firebaseapp.com',
+    databaseURL: 'https://pico-fountain-default-rtdb.firebaseio.com',
     storageBucket: 'pico-fountain.firebasestorage.app',
   );
 }
