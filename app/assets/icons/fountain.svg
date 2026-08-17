@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="waterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4facfe" />
+      <stop offset="100%" stop-color="#00f2fe" />
+    </linearGradient>
+  </defs>
+  <!-- Base -->
+  <path fill="#e0e5ec" d="M106 416h300v48H106z" rx="16"/>
+  <!-- Central Column -->
+  <rect x="236" y="160" width="40" height="256" fill="#c3c8cf" rx="8"/>
+  <!-- Top basin -->
+  <path fill="#d1d6de" d="M176 160h160v24H176z" rx="12"/>
+  <!-- Water Spout Left -->
+  <path fill="url(#waterGrad)" d="M256 120 Q150 50 150 250 A 20 20 0 0 0 190 250 Q190 120 256 160 Z" />
+  <!-- Water Spout Right -->
+  <path fill="url(#waterGrad)" d="M256 120 Q362 50 362 250 A 20 20 0 0 1 322 250 Q322 120 256 160 Z" />
+  <!-- Center Spout -->
+  <path fill="url(#waterGrad)" d="M246 160 L246 80 A 10 10 0 0 1 266 80 L266 160 Z"/>
+  <!-- Falling Water Drops -->
+  <circle cx="170" cy="290" r="12" fill="#4facfe" />
+  <circle cx="342" cy="300" r="10" fill="#00f2fe" />
+</svg>

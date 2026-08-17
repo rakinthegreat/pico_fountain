@@ -1,7 +1,12 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import 'notification_service.dart';
+
+class SessionRecord {
+  final int startTime;
+  final int duration;
+  SessionRecord({required this.startTime, required this.duration});
+}
 
 class AnalyticsService extends ChangeNotifier {
   final DatabaseReference _telemetryRef = FirebaseDatabase.instance.ref('device/telemetry');
@@ -16,6 +21,7 @@ class AnalyticsService extends ChangeNotifier {
   
   int totalCycles = 0;
   int historicalUptimeSeconds = 0;
+  List<SessionRecord> sessionHistory = [];
 
   AnalyticsService() {
     _listenToFirebase();
@@ -65,15 +71,23 @@ class AnalyticsService extends ChangeNotifier {
         
         int tempCycles = 0;
         int tempUptime = 0;
+        List<SessionRecord> tempHistory = [];
         
         data.forEach((key, value) {
           final record = Map<String, dynamic>.from(value as Map);
           tempCycles++;
           tempUptime += (record['duration'] as num?)?.toInt() ?? 0;
+          tempHistory.add(SessionRecord(
+            startTime: (record['timestamp'] as num?)?.toInt() ?? 0,
+            duration: (record['duration'] as num?)?.toInt() ?? 0,
+          ));
         });
+        
+        tempHistory.sort((a, b) => b.startTime.compareTo(a.startTime));
         
         totalCycles = tempCycles;
         historicalUptimeSeconds = tempUptime;
+        sessionHistory = tempHistory;
         notifyListeners();
       }
     });
@@ -87,5 +101,22 @@ class AnalyticsService extends ChangeNotifier {
   void setOptimisticPumpState(bool state) {
     isPumpOn = state;
     notifyListeners();
+  }
+
+  Future<void> clearHistory() async {
+    await FirebaseDatabase.instance.ref('device/history').remove();
+    sessionHistory.clear();
+    notifyListeners();
+  }
+
+  Future<bool> verifyAndClearHistory(String pin) async {
+    final ref = FirebaseDatabase.instance.ref('device/security/reset_pin');
+    final snapshot = await ref.get();
+    final correctPin = snapshot.value?.toString();
+    if (correctPin != null && pin == correctPin) {
+      await clearHistory();
+      return true;
+    }
+    return false;
   }
 }

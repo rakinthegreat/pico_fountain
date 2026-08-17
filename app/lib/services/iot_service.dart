@@ -1,14 +1,13 @@
 import 'dart:convert';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_database/firebase_database.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:network_info_plus/network_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'analytics_service.dart';
 
 class IotService {
-  static const String _pin = "REDACTED_PIN";
   static const String _localUrl = 'http://device.local/command'; // Change to IP (e.g. 192.168.1.50) if mDNS fails
   
   static String? _cachedOfflineIp;
@@ -44,6 +43,9 @@ class IotService {
 
   // Tier 1 + Tier 2 waterfall
   static Future<String?> sendCommand(String command, AnalyticsService analytics) async {
+    final prefs = await SharedPreferences.getInstance();
+    final String pin = prefs.getString('COMM_PIN') ?? "0000";
+
     // 1. Try Direct Wi-Fi
     try {
       if (analytics.localIp == null && _cachedOfflineIp == null && !kIsWeb) {
@@ -57,7 +59,7 @@ class IotService {
 
       final response = await http.post(
         Uri.parse(targetUrl),
-        body: jsonEncode({'pin': _pin, 'command': command}),
+        body: jsonEncode({'pin': pin, 'command': command}),
         headers: {'Content-Type': 'application/json'},
       ).timeout(const Duration(seconds: 3));
       
@@ -75,7 +77,7 @@ class IotService {
     // 2. Try Cloud Database (Firebase RTDB)
     try {
       await FirebaseDatabase.instance.ref('device/command').set({
-        'pin': _pin,
+        'pin': pin,
         'command': command,
         'timestamp': ServerValue.timestamp,
       }).timeout(const Duration(seconds: 10));
