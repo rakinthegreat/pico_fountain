@@ -40,8 +40,24 @@ void setup() {
   while (WiFi.status() != WL_CONNECTED) { delay(500); }
   
   // Tier 1: Local HTTP
-  server.on("/command", HTTP_POST, handleCommand);
+  // Set up HTTP server routes
+  server.on("/command", handleCommand);
+  
+  // Ping endpoint for rapid local subnet scanning
+  server.on("/ping", HTTP_GET, []() {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    server.send(200, "text/plain", "PicoFountain");
+  });
+  
+  // CORS Preflight for ping
+  server.on("/ping", HTTP_OPTIONS, []() {
+    server.sendHeader("Access-Control-Allow-Origin", "*");
+    server.sendHeader("Access-Control-Allow-Headers", "Content-Type");
+    server.send(204);
+  });
+
   server.begin();
+  Serial.println("HTTP server started");
 
   // Tier 2: Firebase RTDB
   config.api_key = API_KEY;

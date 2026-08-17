@@ -3,20 +3,57 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_database/firebase_database.dart';
 import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:network_info_plus/network_info_plus.dart';
 import 'analytics_service.dart';
 
 class IotService {
   static const String _pin = "REDACTED_PIN";
   static const String _localUrl = 'http://device.local/command'; // Change to IP (e.g. 192.168.1.50) if mDNS fails
+  
+  static String? _cachedOfflineIp;
+
+  static Future<String?> _scanForDevice() async {
+    if (kIsWeb) return null;
+
+    try {
+      final info = NetworkInfo();
+      final wifiIP = await info.getWifiIP();
+      if (wifiIP == null) return null;
+
+      final subnet = wifiIP.substring(0, wifiIP.lastIndexOf('.'));
+      final completer = Completer<String?>();
+      int pending = 254;
+
+      for (int i = 1; i < 255; i++) {
+        final targetIp = '$subnet.$i';
+        http.get(Uri.parse('http://$targetIp/ping')).timeout(const Duration(milliseconds: 300)).then((res) {
+          if (res.statusCode == 200 && res.body.contains("PicoFountain")) {
+            if (!completer.isCompleted) completer.complete(targetIp);
+          }
+        }).catchError((_) {}).whenComplete(() {
+          pending--;
+          if (pending == 0 && !completer.isCompleted) completer.complete(null);
+        });
+      }
+      return await completer.future;
+    } catch (_) {
+      return null;
+    }
+  }
 
   // Tier 1 + Tier 2 waterfall
   static Future<String?> sendCommand(String command, AnalyticsService analytics) async {
     // 1. Try Direct Wi-Fi
     try {
-      // Prioritize the discovered IP from Firebase, fallback to mDNS
+      if (analytics.localIp == null && _cachedOfflineIp == null && !kIsWeb) {
+        print('Firebase IP missing. Running offline ping sweep...');
+        _cachedOfflineIp = await _scanForDevice();
+      }
+
       String targetUrl = analytics.localIp != null 
           ? 'http://${analytics.localIp}/command' 
-          : _localUrl;
+          : (_cachedOfflineIp != null ? 'http://$_cachedOfflineIp/command' : _localUrl);
 
       final response = await http.post(
         Uri.parse(targetUrl),
@@ -26,18 +63,17 @@ class IotService {
       
       if (response.statusCode == 200) {
         analytics.setLastConnectionMethod('Direct Wi-Fi');
+        analytics.setOptimisticPumpState(command == 'TURN_ON');
         return null; // Success locally
       }
       final body = jsonDecode(response.body);
       return body['message'] ?? 'Device error';
     } catch (_) {
-      print('Local HTTP failed, falling back to Firebase DB...');
+      print('Tier 1 HTTP Failed. Falling back to Tier 2 (Firebase)');
     }
 
     // 2. Try Cloud Database (Firebase RTDB)
     try {
-      // Fallback Tier 2: Write command to Firebase RTDB
-      print('Tier 1 HTTP Failed. Falling back to Tier 2 (Firebase)');
       await FirebaseDatabase.instance.ref('device/command').set({
         'pin': _pin,
         'command': command,
@@ -45,6 +81,7 @@ class IotService {
       }).timeout(const Duration(seconds: 10));
       
       analytics.setLastConnectionMethod('Firebase Cloud');
+      analytics.setOptimisticPumpState(command == 'TURN_ON');
       return null; // Success via cloud
     } catch (e) { 
       return 'NETWORK_ERROR: $e';

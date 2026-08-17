@@ -83,4 +83,9 @@ class AnalyticsService extends ChangeNotifier {
     lastConnectionMethod = method;
     notifyListeners();
   }
+
+  void setOptimisticPumpState(bool state) {
+    isPumpOn = state;
+    notifyListeners();
+  }
 }
