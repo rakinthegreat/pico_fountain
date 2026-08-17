@@ -4,12 +4,7 @@
 #include "addons/TokenHelper.h"
 #include "addons/RTDBHelper.h"
 
-// --- Configuration ---
-const char* WIFI_SSID = "REDACTED_SSID";
-const char* WIFI_PASSWORD = "REDACTED_WIFI_PASS";
-#define API_KEY "REDACTED_API_KEY"
-#define DATABASE_URL "https://pico-fountain-default-rtdb.firebaseio.com/" 
-const String SECRET_PIN = "REDACTED_PIN";
+#include "secrets.h"
 
 // --- Hardware Pins ---
 const int PUMP_RELAY_PIN = 5; // D1

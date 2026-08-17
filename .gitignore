@@ -1,0 +1,6 @@
+
+# Ignore IoT Secrets
+firmware/PicoFountain/secrets.h
+
+# Firmware Secrets
+firmware/PicoFountain/secrets.h
