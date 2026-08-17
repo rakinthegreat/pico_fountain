@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1063197846960",
+    "project_id": "pico-fountain",
+    "storage_bucket": "pico-fountain.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1063197846960:android:ca455ab7d7dc916b007a75",
+        "android_client_info": {
+          "package_name": "com.rakin.pico_fountain"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBjLfwfnOuTgM6AwyOH9-VSYgRmoU1OqZ0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
