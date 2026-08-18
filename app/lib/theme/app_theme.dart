@@ -8,10 +8,11 @@ class AppTheme {
   static const Color lightText = Color(0xFF333333);
   static const Color lightSubText = Color(0xFF707070);
   
-  // Dark Mode Colors
-  static const Color darkBg = Color(0xFF292D32);
-  static const Color darkShadowLight = Color(0xFF363B41);
-  static const Color darkShadowDark = Color(0xFF1C1E23);
+  // Dark Mode Colors (AMOLED)
+  static const Color darkBg = Color(0xFF000000);
+  static const Color darkSurface = Color(0xFF0A0A0A); // Slightly raised surface
+  static const Color darkShadowLight = Color(0xFF1F1F1F); // More visible highlight
+  static const Color darkShadowDark = Color(0xFF000000); // Invisible on pitch black
   static const Color darkText = Color(0xFFE0E5EC);
   static const Color darkSubText = Color(0xFFA0A0A0);
 

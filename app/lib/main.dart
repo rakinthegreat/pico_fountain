@@ -16,12 +16,24 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    await FirebaseAuth.instance.signInAnonymously();
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
   } catch (e) {
-    print('Firebase initialization failed: $e');
+    if (!e.toString().contains('duplicate-app')) {
+      print('Firebase initialization failed: $e');
+    }
+  }
+
+  try {
+    await FirebaseAuth.instance.signInWithEmailAndPassword(
+      email: 'device@picofountain.com',
+      password: 'pico123456'
+    );
+  } catch (e) {
+    print('Firebase Auth failed: $e');
   }
 
   if (!kIsWeb) {

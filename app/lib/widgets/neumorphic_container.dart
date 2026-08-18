@@ -25,7 +25,7 @@ class NeumorphicContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final bg = isDark ? AppTheme.darkBg : AppTheme.lightBg;
+    final bg = isDark ? AppTheme.darkSurface : AppTheme.lightBg;
     final shadowLight = isDark ? AppTheme.darkShadowLight : AppTheme.lightShadowLight;
     final shadowDark = isDark ? AppTheme.darkShadowDark : AppTheme.lightShadowDark;
 

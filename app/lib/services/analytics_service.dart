@@ -1,5 +1,6 @@
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
+import 'dart:async';
 import 'notification_service.dart';
 
 class SessionRecord {
@@ -27,11 +28,24 @@ class AnalyticsService extends ChangeNotifier {
     _listenToFirebase();
   }
 
+  Timer? _heartbeatTimer;
+
+  void _resetHeartbeat() {
+    isDeviceConnected = true;
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer(const Duration(seconds: 35), () {
+      isDeviceConnected = false;
+      notifyListeners();
+    });
+  }
+
   void _listenToFirebase() {
     _telemetryRef.onValue.listen((event) {
       if (event.snapshot.value != null) {
         final data = Map<String, dynamic>.from(event.snapshot.value as Map);
         
+        _resetHeartbeat();
+
         // Update local state
         bool newPumpState = data['pump_state'] == 'ON';
         uptimeSeconds = data['uptime_seconds'] ?? 0;
@@ -52,11 +66,10 @@ class AnalyticsService extends ChangeNotifier {
       }
     });
 
-    // Listen for the ESP8266 connection status (powered by OnDisconnect)
+    // Listen for the ESP8266 local IP
     _statusRef.onValue.listen((event) {
        if (event.snapshot.value != null) {
           final data = Map<String, dynamic>.from(event.snapshot.value as Map);
-          isDeviceConnected = data['connected'] == true;
           if (data.containsKey('local_ip')) {
              localIp = data['local_ip'] as String?;
           }

@@ -26,6 +26,8 @@ FirebaseData stream; // For listening to commands
 bool currentPumpState = false;
 bool lastSwitchState = false;
 unsigned long uptimeSeconds = 0;
+unsigned long idleSeconds = 0;
+int heartbeat = 0;
 unsigned long lastTick = 0;
 
 void setup() {
@@ -143,8 +145,11 @@ void handleCommand() {
 void publishTelemetry() {
   if (Firebase.ready()) {
     FirebaseJson json;
+    heartbeat++;
     json.set("pump_state", currentPumpState ? "ON" : "OFF");
     json.set("uptime_seconds", uptimeSeconds);
+    json.set("heartbeat", heartbeat);
+    json.set("timestamp/.sv", "timestamp"); // Server timestamp!
     Firebase.RTDB.setJSON(&fbdo, "device/telemetry", &json);
     
     // Ensure the Flutter app always knows our latest local IP for Tier 1
@@ -199,16 +204,33 @@ void loop() {
               if (cmdData.stringValue == "TURN_ON") setPumpState(true);
               else if (cmdData.stringValue == "TURN_OFF") setPumpState(false);
            }
+       } else if (dataType == "string" && dataPath == "/command") {
+           // Firebase stream optimization sent just the updated command as a string delta.
+           // Since Firebase rules only allow the authenticated app to write here, it's safe.
+           String cmd = payload;
+           cmd.replace("\"", ""); // Remove quotes
+           if (cmd == "TURN_ON") setPumpState(true);
+           else if (cmd == "TURN_OFF") setPumpState(false);
        }
     }
   }
 
-  // Analytics Uptime tracking
+  // Analytics Uptime tracking and Heartbeat
   if (millis() - lastTick >= 1000) {
     lastTick = millis();
     if (currentPumpState) {
       uptimeSeconds++;
-      if (uptimeSeconds % 5 == 0) publishTelemetry();
+      if (uptimeSeconds >= 300) { // 5-minute auto turn-off safety
+        Serial.println("Auto turn-off triggered (5 minute limit reached)");
+        setPumpState(false);
+      } else if (uptimeSeconds % 5 == 0) {
+        publishTelemetry();
+      }
+    } else {
+      idleSeconds++;
+      if (idleSeconds % 15 == 0) {
+        publishTelemetry(); // Heartbeat every 15s when off
+      }
     }
   }
 }

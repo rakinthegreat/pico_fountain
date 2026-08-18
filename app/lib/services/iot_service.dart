@@ -11,7 +11,6 @@ class IotService {
   static const String _localUrl = 'http://device.local/command'; // Change to IP (e.g. 192.168.1.50) if mDNS fails
   
   static String? _cachedOfflineIp;
-
   static Future<String?> _scanForDevice() async {
     if (kIsWeb) return null;
 
@@ -75,6 +74,12 @@ class IotService {
     }
 
     // 2. Try Cloud Database (Firebase RTDB)
+    // Workaround: To prevent Firebase from sending optimized string deltas 
+    // (which the current firmware ignores), we delete the node first. 
+    // This forces Firebase to broadcast the next write as a full JSON object.
+    await FirebaseDatabase.instance.ref('device/command').remove();
+    await Future.delayed(const Duration(milliseconds: 50)); // Tiny buffer
+    
     try {
       await FirebaseDatabase.instance.ref('device/command').set({
         'pin': pin,
