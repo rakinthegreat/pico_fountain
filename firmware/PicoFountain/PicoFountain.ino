@@ -32,11 +32,11 @@ unsigned long lastTick = 0;
 
 void setup() {
   Serial.begin(115200);
-  pinMode(PUMP_RELAY_PIN, OUTPUT);
+  // Open-drain control for 5V LOW-level trigger relay powered from 5V (VV/VIN):
+  // INPUT (high-impedance) = OFF (avoids 3.3V HIGH keeping a 5V relay stuck ON)
+  // OUTPUT + LOW = ON (sinks IN to GND for full 5V coil activation)
+  pinMode(PUMP_RELAY_PIN, INPUT); // Off by default
   pinMode(DPDT_SWITCH_PIN, INPUT_PULLUP);
-  
-  // Since it's a LOW-LEVEL trigger relay, HIGH = OFF and LOW = ON.
-  digitalWrite(PUMP_RELAY_PIN, HIGH); // Off by default
   lastSwitchState = digitalRead(DPDT_SWITCH_PIN);
   currentPumpState = false;
   
@@ -92,8 +92,13 @@ void setup() {
 void setPumpState(bool state) {
   if (currentPumpState != state) {
     currentPumpState = state;
-    // LOW-LEVEL trigger: LOW is ON, HIGH is OFF
-    digitalWrite(PUMP_RELAY_PIN, state ? LOW : HIGH);
+    // Open-drain control for 5V LOW-level trigger relay:
+    if (state) {
+      pinMode(PUMP_RELAY_PIN, OUTPUT);
+      digitalWrite(PUMP_RELAY_PIN, LOW);  // Sink to GND -> ON
+    } else {
+      pinMode(PUMP_RELAY_PIN, INPUT);     // High-Z float -> OFF
+    }
     
     if (state) {
       uptimeSeconds = 0;
